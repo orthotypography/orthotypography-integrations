@@ -1,18 +1,42 @@
-import { build, emptyDir } from "@deno/dnt";
-import astroConfig from "../packages/astro/deno.json" with { type: "json" };
-import editorSdkConfig from "../packages/editor-sdk/deno.json" with {
-  type: "json",
-};
-import rehypeConfig from "../packages/rehype/deno.json" with { type: "json" };
-import satteriConfig from "../packages/satteri/deno.json" with {
-  type: "json",
-};
+/**
+ * Builds the npm packages into `npm/<package>/`: each package compiled by
+ * TypeScript (`packages/<package>/tsconfig.build.json`), its declarations,
+ * the sources the declaration maps point to, its README and the license, and
+ * a `package.json` derived from the workspace manifest.
+ *
+ * Run with `npm run npm:build`, or `npm run npm:build:<package>` for one.
+ */
+import { execFileSync } from "node:child_process";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   type CoreDependency,
   laneCoreDependencies,
 } from "./core_dependency.ts";
+import {
+  adapterLaneVersion,
+  type PackageJson,
+  type PackageKey,
+  readPackage,
+} from "./manifests.ts";
 
-type PackageName = "rehype" | "satteri" | "astro" | "editor-sdk";
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
+
+interface PackageLayout {
+  /** The entry point, relative to the compiled directories. */
+  readonly entry: string;
+  /** The directory TypeScript compiles from, relative to the package. */
+  readonly rootDir: string;
+}
+
+const LAYOUTS: Readonly<Record<PackageKey, PackageLayout>> = {
+  rehype: { entry: "mod", rootDir: "src" },
+  satteri: { entry: "mod", rootDir: "src" },
+  astro: { entry: "mod", rootDir: "src" },
+  // The SDK's entry point is `mod.ts`, beside `src/`.
+  "editor-sdk": { entry: "mod", rootDir: "." },
+};
 
 /** Reads the published core version of a lane; development pins cannot be packaged. */
 function publishedCoreVersion(
@@ -28,283 +52,126 @@ function publishedCoreVersion(
   return dependency.version;
 }
 
+const packageNames = Object.keys(LAYOUTS) as PackageKey[];
+const selected = process.argv[2] as PackageKey | undefined;
+if (selected !== undefined && !packageNames.includes(selected)) {
+  throw new Error(`Unknown npm package: ${selected}`);
+}
+
 const coreDependencies = laneCoreDependencies();
-const adapterCoreVersion = (): string =>
-  publishedCoreVersion("The adapters", coreDependencies.adapters);
-const editorCoreVersion = (): string =>
-  publishedCoreVersion("The editor SDK", coreDependencies.editorSdk);
+const laneVersion = adapterLaneVersion();
 
-const packageNames: readonly PackageName[] = [
-  "rehype",
-  "satteri",
-  "astro",
-  "editor-sdk",
-];
-const selectedPackage = Deno.args[0] as PackageName | undefined;
-if (
-  selectedPackage !== undefined && !packageNames.includes(selectedPackage)
-) {
-  throw new Error(`Unknown npm package: ${selectedPackage}`);
-}
-
-await emptyDir(
-  selectedPackage === undefined ? "./npm" : `./npm/${selectedPackage}`,
-);
-
-async function buildPackage(
-  name: PackageName,
-  options: () => Parameters<typeof build>[0],
-): Promise<void> {
-  if (selectedPackage === undefined || selectedPackage === name) {
-    await build(options());
+async function buildPackage(key: PackageKey): Promise<void> {
+  const manifest = readPackage(key);
+  const coreVersion = key === "editor-sdk"
+    ? publishedCoreVersion("The editor SDK", coreDependencies.editorSdk)
+    : publishedCoreVersion("The adapters", coreDependencies.adapters);
+  if (
+    manifest.dependencies?.["@orthotypography/core"] !== undefined &&
+    manifest.dependencies["@orthotypography/core"] !== coreVersion
+  ) {
+    throw new Error(`Unexpected core dependency of ${manifest.name}`);
   }
+  if (key !== "editor-sdk" && manifest.version !== laneVersion) {
+    throw new Error(`Unexpected version of ${manifest.name}`);
+  }
+
+  const source = join(ROOT, "packages", key);
+  const out = join(ROOT, "npm", key);
+  const { entry, rootDir } = LAYOUTS[key];
+  await rm(out, { recursive: true, force: true });
+
+  execFileSync(process.execPath, [
+    join(ROOT, "node_modules/typescript/bin/tsc"),
+    "--project",
+    join(source, "tsconfig.build.json"),
+  ], { stdio: "inherit" });
+
+  // The declaration maps lead editors to the TypeScript sources, copied
+  // under `src/` as the packages built by dnt had them.
+  const compiledFrom = join(source, rootDir);
+  for (
+    const file of await readdir(compiledFrom, { recursive: true })
+  ) {
+    if (typeof file !== "string" || !file.endsWith(".ts")) continue;
+    if (/(^|\/)tests?\//.test(file) || file.includes("node_modules")) continue;
+    await mkdir(dirname(join(out, "src", file)), { recursive: true });
+    await cp(join(compiledFrom, file), join(out, "src", file));
+  }
+
+  for (const file of await readdir(join(out, "types"), { recursive: true })) {
+    const path = join(out, "types", file);
+    if (file.endsWith(".d.ts.map")) {
+      const map = JSON.parse(await readFile(path, "utf8"));
+      map.sources = map.sources.map((entrySource: string) => {
+        const original = resolve(dirname(path), entrySource);
+        const copy = join(out, "src", relative(compiledFrom, original));
+        return relative(dirname(path), copy);
+      });
+      await writeFile(path, JSON.stringify(map));
+      continue;
+    }
+    if (!file.endsWith(".d.ts")) continue;
+    // TypeScript rewrites the `.ts` extensions of relative imports in the
+    // JavaScript it emits, not in the declarations. The lengths are equal,
+    // so the declaration maps stay exact.
+    const text = await readFile(path, "utf8");
+    await writeFile(
+      path,
+      text.replace(
+        /((?:from|import)\s*\(?\s*)(["'])(\.\.?\/[^"']*)\.ts\2/g,
+        "$1$2$3.js$2",
+      ),
+    );
+  }
+
+  await cp(join(ROOT, "LICENSE"), join(out, "LICENSE"));
+  await cp(join(source, "README.md"), join(out, "README.md"));
+  await writeFile(
+    join(out, "package.json"),
+    `${JSON.stringify(publishedManifest(manifest, entry), null, 2)}\n`,
+  );
 }
 
-await buildPackage("rehype", () => ({
-  entryPoints: [{ name: ".", path: "./packages/rehype/src/mod.ts" }],
-  outDir: "./npm/rehype",
-  esModule: true,
-  scriptModule: false,
-  declaration: "separate",
-  declarationMap: true,
-  // Source types are checked by `deno task check`; npm:check imports the
-  // generated package under Node.
-  typeCheck: false,
-  test: false,
-  compilerOptions: { target: "ES2022" },
-  shims: {},
-  package: {
-    name: rehypeConfig.name,
-    version: rehypeConfig.version,
-    description: "Rehype adapter for source-backed orthotypography rules",
-    author: "Antoine Boquet",
-    license: rehypeConfig.license,
-    homepage:
-      "https://github.com/orthotypography/orthotypography-integrations/tree/main/packages/rehype#readme",
-    repository: {
-      type: "git",
-      url:
-        "git+https://github.com/orthotypography/orthotypography-integrations.git",
-      directory: "packages/rehype",
+/** The `package.json` of a built package. */
+function publishedManifest(
+  manifest: PackageJson,
+  entry: string,
+): Record<string, unknown> {
+  return {
+    name: manifest.name,
+    version: manifest.version,
+    description: manifest.description,
+    keywords: manifest.keywords,
+    author: manifest.author,
+    homepage: manifest.homepage,
+    repository: manifest.repository,
+    license: manifest.license,
+    bugs: manifest.bugs,
+    type: "module",
+    module: `./esm/${entry}.js`,
+    types: `./types/${entry}.d.ts`,
+    // The same shape as the packages built by dnt: one `import` condition.
+    exports: {
+      ".": {
+        import: {
+          types: `./types/${entry}.d.ts`,
+          default: `./esm/${entry}.js`,
+        },
+      },
     },
-    bugs: {
-      url:
-        "https://github.com/orthotypography/orthotypography-integrations/issues",
-    },
-    keywords: ["rehype", "typography", "orthotypography", "hast", "unicode"],
+    // The packages are ECMAScript 2022 with no runtime API; this range is the
+    // one they have always declared, not the Node.js versions the repository
+    // is developed with.
     engines: { node: ">=18" },
     sideEffects: false,
-    dependencies: {
-      "@orthotypography/core": adapterCoreVersion(),
-    },
-  },
-  mappings: {
-    "@orthotypography/core": {
-      name: "@orthotypography/core",
-      version: adapterCoreVersion(),
-    },
-  },
-  postBuild() {
-    Deno.copyFileSync("LICENSE", "npm/rehype/LICENSE");
-    Deno.copyFileSync(
-      "packages/rehype/README.md",
-      "npm/rehype/README.md",
-    );
-  },
-}));
+    dependencies: manifest.dependencies,
+    ...(manifest.peerDependencies === undefined
+      ? {}
+      : { peerDependencies: manifest.peerDependencies }),
+  };
+}
 
-await buildPackage("satteri", () => ({
-  entryPoints: [{ name: ".", path: "./packages/satteri/src/mod.ts" }],
-  outDir: "./npm/satteri",
-  esModule: true,
-  scriptModule: false,
-  declaration: "separate",
-  declarationMap: true,
-  // Source types are checked by `deno task check`; npm:check imports the
-  // generated package. Letting dnt type-check Sätteri's N-API dependency can
-  // stall while resolving its platform bindings.
-  typeCheck: false,
-  test: false,
-  compilerOptions: { target: "ES2022" },
-  shims: {},
-  package: {
-    name: satteriConfig.name,
-    version: satteriConfig.version,
-    description:
-      "Native Sätteri adapter for source-backed orthotypography rules",
-    author: "Antoine Boquet",
-    license: satteriConfig.license,
-    homepage:
-      "https://github.com/orthotypography/orthotypography-integrations/tree/main/packages/satteri#readme",
-    repository: {
-      type: "git",
-      url:
-        "git+https://github.com/orthotypography/orthotypography-integrations.git",
-      directory: "packages/satteri",
-    },
-    bugs: {
-      url:
-        "https://github.com/orthotypography/orthotypography-integrations/issues",
-    },
-    keywords: ["satteri", "astro", "typography", "orthotypography", "hast"],
-    engines: { node: ">=18" },
-    sideEffects: false,
-    dependencies: {
-      "@orthotypography/core": adapterCoreVersion(),
-      "satteri": "^0.10.5",
-    },
-  },
-  mappings: {
-    "@orthotypography/core": {
-      name: "@orthotypography/core",
-      version: adapterCoreVersion(),
-    },
-    "satteri": {
-      name: "satteri",
-      version: "^0.10.5",
-    },
-  },
-  postBuild() {
-    Deno.copyFileSync("LICENSE", "npm/satteri/LICENSE");
-    Deno.copyFileSync(
-      "packages/satteri/README.md",
-      "npm/satteri/README.md",
-    );
-  },
-}));
-
-await buildPackage("astro", () => ({
-  entryPoints: [{ name: ".", path: "./packages/astro/src/mod.ts" }],
-  outDir: "./npm/astro",
-  esModule: true,
-  scriptModule: false,
-  declaration: "separate",
-  declarationMap: true,
-  // Source types are checked by `deno task check`; npm:check installs the
-  // freshly generated adapters before running the Astro smoke test.
-  typeCheck: false,
-  test: false,
-  skipNpmInstall: true,
-  compilerOptions: { target: "ES2022" },
-  shims: {},
-  package: {
-    name: astroConfig.name,
-    version: astroConfig.version,
-    description:
-      "Astro integration for source-backed orthotypography rules via Sätteri or rehype",
-    author: "Antoine Boquet",
-    license: astroConfig.license,
-    homepage:
-      "https://github.com/orthotypography/orthotypography-integrations/tree/main/packages/astro#readme",
-    repository: {
-      type: "git",
-      url:
-        "git+https://github.com/orthotypography/orthotypography-integrations.git",
-      directory: "packages/astro",
-    },
-    bugs: {
-      url:
-        "https://github.com/orthotypography/orthotypography-integrations/issues",
-    },
-    keywords: [
-      "astro",
-      "satteri",
-      "rehype",
-      "typography",
-      "orthotypography",
-      "unicode",
-    ],
-    engines: { node: ">=18" },
-    sideEffects: false,
-    dependencies: {
-      "@astrojs/markdown-remark": "^7.2.4",
-      "@astrojs/markdown-satteri": "^0.3.8",
-      "@orthotypography/rehype": "file:../rehype",
-      "@orthotypography/satteri": "file:../satteri",
-    },
-    peerDependencies: {
-      astro: "^7.0.0",
-    },
-  },
-  mappings: {
-    "@orthotypography/rehype": {
-      name: "@orthotypography/rehype",
-      version: "file:../rehype",
-    },
-    "@orthotypography/satteri": {
-      name: "@orthotypography/satteri",
-      version: "file:../satteri",
-    },
-  },
-  postBuild() {
-    const packagePath = "npm/astro/package.json";
-    const packageJson = JSON.parse(Deno.readTextFileSync(packagePath));
-    packageJson.dependencies["@orthotypography/rehype"] = astroConfig.version;
-    packageJson.dependencies["@orthotypography/satteri"] = astroConfig.version;
-    Deno.writeTextFileSync(
-      packagePath,
-      `${JSON.stringify(packageJson, null, 2)}\n`,
-    );
-    Deno.copyFileSync("LICENSE", "npm/astro/LICENSE");
-    Deno.copyFileSync(
-      "packages/astro/README.md",
-      "npm/astro/README.md",
-    );
-  },
-}));
-
-await buildPackage("editor-sdk", () => ({
-  entryPoints: ["./packages/editor-sdk/mod.ts"],
-  outDir: "./npm/editor-sdk",
-  esModule: true,
-  scriptModule: false,
-  declaration: "separate",
-  declarationMap: true,
-  typeCheck: false,
-  test: false,
-  compilerOptions: { target: "ES2022" },
-  shims: {},
-  package: {
-    name: editorSdkConfig.name,
-    version: editorSdkConfig.version,
-    description: "Guarded, editor-neutral document plans and atomic batches",
-    author: "Antoine Boquet",
-    license: editorSdkConfig.license,
-    homepage:
-      "https://github.com/orthotypography/orthotypography-integrations/tree/main/packages/editor-sdk#readme",
-    repository: {
-      type: "git",
-      url:
-        "git+https://github.com/orthotypography/orthotypography-integrations.git",
-      directory: "packages/editor-sdk",
-    },
-    bugs: {
-      url:
-        "https://github.com/orthotypography/orthotypography-integrations/issues",
-    },
-    keywords: [
-      "editor",
-      "typography",
-      "orthotypography",
-      "unicode",
-    ],
-    engines: { node: ">=18" },
-    sideEffects: false,
-    dependencies: {
-      "@orthotypography/core": editorCoreVersion(),
-    },
-  },
-  mappings: {
-    "@orthotypography/core": {
-      name: "@orthotypography/core",
-      version: editorCoreVersion(),
-    },
-  },
-  postBuild() {
-    Deno.copyFileSync("LICENSE", "npm/editor-sdk/LICENSE");
-    Deno.copyFileSync(
-      "packages/editor-sdk/README.md",
-      "npm/editor-sdk/README.md",
-    );
-  },
-}));
+for (const key of packageNames) {
+  if (selected === undefined || selected === key) await buildPackage(key);
+}

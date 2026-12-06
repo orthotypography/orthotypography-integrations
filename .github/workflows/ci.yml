@@ -1,5 +1,10 @@
 name: CI
 
+# The checks and tests on every pull request and push to main. The adapters
+# and the editor SDK are separate release lanes: a lane pinned to a
+# development core commit is not packaged. Tests run under Node.js 22.18.0,
+# the minimum that the repository declares, and under 24.
+
 on:
   push:
     branches: [main]
@@ -9,23 +14,40 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: denoland/setup-deno@v2
+      - uses: actions/setup-node@v6
         with:
-          deno-version: v2.x
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - name: Resolve core dependencies
         id: core
-        run: deno task core:status
-      - run: deno task check
-      - run: deno task test
+        run: npm run core:status
+      - run: npm run check
       # A lane pinned to a development core commit cannot be published.
       - if: steps.core.outputs.adapters == 'published'
-        run: deno task publish:check:adapters
+        run: npm run jsr:check:adapters
       - if: steps.core.outputs.editor_sdk == 'published'
-        run: deno task publish:check:editor-sdk
+        run: npm run jsr:check:editor-sdk
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.18.0", "24"]
+    name: test (Node ${{ matrix.node }})
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
 
   npm-package:
     needs: test
@@ -33,43 +55,48 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-      - uses: denoland/setup-deno@v2
+      - uses: actions/setup-node@v6
         with:
-          deno-version: v2.x
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - name: Resolve core dependencies
         id: core
-        run: deno task core:status
+        run: npm run core:status
       - name: Build, smoke-test, and pack the adapters
         if: steps.core.outputs.adapters == 'published'
         run: |
-          deno task npm:build:rehype
-          deno task npm:build:satteri
-          deno task npm:build:astro
-          deno task npm:install
+          npm run npm:build:rehype
+          npm run npm:build:satteri
+          npm run npm:build:astro
+          npm run npm:install
           node scripts/npm_smoke.mjs adapters
-          (cd npm/rehype && npm pack --dry-run)
-          (cd npm/satteri && npm pack --dry-run)
-          (cd npm/astro && npm pack --dry-run)
+          npm pack ./npm/rehype --dry-run
+          npm pack ./npm/satteri --dry-run
+          npm pack ./npm/astro --dry-run
       - name: Build, smoke-test, and pack the editor SDK
         if: steps.core.outputs.editor_sdk == 'published'
         run: |
-          deno task npm:build:editor-sdk
+          npm run npm:build:editor-sdk
+          npm run npm:install
           node scripts/npm_smoke.mjs editor-sdk
           node scripts/npm_editor_smoke.mjs
           node scripts/npm_editor_pack_check.mjs
 
   editor-sdk:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: packages/editor-sdk
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.18.0", "24"]
+    name: editor-sdk (Node ${{ matrix.node }})
     steps:
       - uses: actions/checkout@v5
-      - uses: denoland/setup-deno@v2
+      - uses: actions/setup-node@v6
         with:
-          deno-version: v2.x
-      - run: deno task check
-      - run: deno task test
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - if: matrix.node == '24'
+        run: npm run editor:check
+      - run: npm run editor:test

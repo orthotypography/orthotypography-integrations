@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fetchRegistryPresence } from "../../../scripts/release_registry.ts";
 import { npmDistTag } from "../../../scripts/npm_dist_tag.ts";
@@ -13,7 +14,7 @@ function response(body: unknown, status = 200): Response {
   });
 }
 
-Deno.test("registry state distinguishes a partial package publication", async () => {
+test("registry state distinguishes a partial package publication", async () => {
   const requested: string[] = [];
   const fetcher = (input: string | URL | Request): Promise<Response> => {
     const url = String(input);
@@ -39,7 +40,7 @@ Deno.test("registry state distinguishes a partial package publication", async ()
   ]);
 });
 
-Deno.test("missing packages are treated as unpublished", async () => {
+test("missing packages are treated as unpublished", async () => {
   const fetcher = (): Promise<Response> =>
     Promise.resolve(response({ error: "not found" }, 404));
 
@@ -49,7 +50,7 @@ Deno.test("missing packages are treated as unpublished", async () => {
   );
 });
 
-Deno.test("registry errors fail closed", async () => {
+test("registry errors fail closed", async () => {
   await assert.rejects(
     () =>
       fetchRegistryPresence(
@@ -62,13 +63,13 @@ Deno.test("registry errors fail closed", async () => {
   );
 });
 
-Deno.test("every 0.x version is published as latest on npm", () => {
+test("every 0.x version is published as latest on npm", () => {
   assert.equal(npmDistTag("0.1.0-alpha.2"), "latest");
   assert.equal(npmDistTag("0.2.0-beta.1"), "latest");
   assert.equal(npmDistTag("0.9.0"), "latest");
 });
 
-Deno.test("prereleases from 1.0.0 never displace the stable latest tag", () => {
+test("prereleases from 1.0.0 never displace the stable latest tag", () => {
   assert.equal(npmDistTag("1.0.0"), "latest");
   assert.equal(npmDistTag("1.0.0-alpha.0"), "alpha");
   assert.equal(npmDistTag("1.0.0-beta.2"), "beta");
@@ -76,7 +77,7 @@ Deno.test("prereleases from 1.0.0 never displace the stable latest tag", () => {
   assert.throws(() => npmDistTag("v0.1.0"), /Unsupported version/);
 });
 
-Deno.test("npm dist-tags are read from the scoped package endpoint", async () => {
+test("npm dist-tags are read from the scoped package endpoint", async () => {
   const requested: string[] = [];
   const fetcher = (input: string | URL | Request): Promise<Response> => {
     requested.push(String(input));
@@ -98,7 +99,7 @@ Deno.test("npm dist-tags are read from the scoped package endpoint", async () =>
   ]);
 });
 
-Deno.test("npm dist-tag errors and malformed metadata fail closed", async () => {
+test("npm dist-tag errors and malformed metadata fail closed", async () => {
   await assert.rejects(
     fetchNpmDistTags(
       "@orthotypography/astro",

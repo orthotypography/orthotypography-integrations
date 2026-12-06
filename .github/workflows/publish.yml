@@ -29,52 +29,46 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
-      - uses: denoland/setup-deno@v2
+      - uses: actions/setup-node@v6
         with:
-          deno-version: v2.x
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.14.0
+          node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # The development tools at the versions of package-lock.json.
+      - run: npm ci
       - name: Resolve release metadata
         id: release
         run: >-
-          deno run --allow-read --allow-env --allow-write
-          scripts/release_metadata.ts
+          node scripts/release_metadata.ts
           "${{ github.event.release.tag_name || inputs.tag }}"
-      - run: deno task check
-      - run: deno task test
+      - run: npm run check
+      - run: npm test
+      - run: npm run jsr:check:adapters
       - run: >-
-          deno publish --dry-run --check
-          --config packages/rehype/deno.json
-      - run: >-
-          deno publish --dry-run --check
-          --config packages/satteri/deno.json
-      - run: >-
-          deno publish --dry-run --check
-          --config packages/astro/deno.json
-      - run: deno task npm:check
+          npm run npm:build:rehype &&
+          npm run npm:build:satteri &&
+          npm run npm:build:astro &&
+          npm run npm:install &&
+          node scripts/npm_smoke.mjs adapters &&
+          npm pack ./npm/rehype --dry-run &&
+          npm pack ./npm/satteri --dry-run &&
+          npm pack ./npm/astro --dry-run
       - name: Resolve registry state
         id: registry
-        run: >-
-          deno run --allow-net=jsr.io,registry.npmjs.org
-          --allow-read --allow-env --allow-write
-          scripts/release_registry.ts
+        run: node scripts/release_registry.ts
+      # JSR publications are authenticated by the workflow's OIDC token.
       - name: Publish rehype to JSR
         if: steps.registry.outputs.rehype_jsr_exists != 'true'
-        run: >-
-          deno publish --check
-          --config packages/rehype/deno.json
+        working-directory: packages/rehype
+        run: node ../../scripts/jsr.ts publish
       - name: Publish Sätteri to JSR
         if: steps.registry.outputs.satteri_jsr_exists != 'true'
-        run: >-
-          deno publish --check
-          --config packages/satteri/deno.json
+        working-directory: packages/satteri
+        run: node ../../scripts/jsr.ts publish
       - name: Publish Astro to JSR
         if: steps.registry.outputs.astro_jsr_exists != 'true'
-        run: >-
-          deno publish --check
-          --config packages/astro/deno.json
+        working-directory: packages/astro
+        run: node ../../scripts/jsr.ts publish
       - name: Install trusted-publishing npm client
         if: >-
           steps.registry.outputs.rehype_npm_exists != 'true' ||
@@ -103,6 +97,4 @@ jobs:
           --access public
           --provenance
       - name: Verify complete release
-        run: >-
-          deno run --allow-net=jsr.io,registry.npmjs.org
-          --allow-read scripts/release_registry.ts --require-all
+        run: node scripts/release_registry.ts --require-all

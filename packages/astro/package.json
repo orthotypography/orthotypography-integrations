@@ -1,0 +1,43 @@
+{
+  "name": "@orthotypography/astro",
+  "version": "0.2.0-alpha.0",
+  "private": true,
+  "description": "Astro integration for source-backed orthotypography rules via Sätteri or rehype",
+  "keywords": [
+    "astro",
+    "satteri",
+    "rehype",
+    "typography",
+    "orthotypography",
+    "unicode"
+  ],
+  "homepage": "https://github.com/orthotypography/orthotypography-integrations/tree/main/packages/astro#readme",
+  "bugs": {
+    "url": "https://github.com/orthotypography/orthotypography-integrations/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orthotypography/orthotypography-integrations.git",
+    "directory": "packages/astro"
+  },
+  "license": "MIT",
+  "author": "Antoine Boquet",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/mod.ts"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.2.4",
+    "@astrojs/markdown-satteri": "^0.3.8",
+    "@orthotypography/rehype": "0.2.0-alpha.0",
+    "@orthotypography/satteri": "0.2.0-alpha.0"
+  },
+  "devDependencies": {
+    "@orthotypography/core": "0.2.0-alpha.0",
+    "astro": "7.2.9"
+  },
+  "peerDependencies": {
+    "astro": "^7.0.0"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  // The package alone, as published on npm: no Node.js types, so that its
+  // sources cannot depend on a runtime.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "noEmit": false,
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": ".",
+    "outDir": "../../npm/editor-sdk/esm",
+    "declaration": true,
+    "declarationDir": "../../npm/editor-sdk/types",
+    "declarationMap": true
+  },
+  "include": ["mod.ts", "src"]
+}

@@ -1,7 +1,8 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { resolveEditorReleaseMetadata } from "../../../scripts/editor_release_metadata.ts";
 
-Deno.test("editor release tags are independent from adapter tags", () => {
+test("editor release tags are independent from adapter tags", () => {
   assert.deepEqual(
     resolveEditorReleaseMetadata(
       "editor-sdk-v0.1.0-alpha.0",

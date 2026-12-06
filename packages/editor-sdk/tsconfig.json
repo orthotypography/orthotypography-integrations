@@ -1,0 +1,5 @@
+{
+  // The editor SDK and its tests.
+  "extends": "../../tsconfig.base.json",
+  "include": ["mod.ts", "src", "tests"]
+}

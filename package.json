@@ -1,0 +1,56 @@
+{
+  "name": "orthotypography-integrations",
+  "private": true,
+  "description": "Markdown, Astro, and editor integrations of @orthotypography/core.",
+  "license": "MIT",
+  "author": "Antoine Boquet",
+  "type": "module",
+  "workspaces": [
+    "packages/rehype",
+    "packages/satteri",
+    "packages/astro",
+    "packages/editor-sdk"
+  ],
+  "scripts": {
+    "check": "npm run check:format && npm run check:lint && npm run check:types && npm run check:docs && npm run check:manifests",
+    "check:format": "dprint check",
+    "check:lint": "oxlint --deny-warnings",
+    "check:types": "tsc -p tsconfig.json && tsc -p packages/rehype/tsconfig.build.json --noEmit && tsc -p packages/satteri/tsconfig.build.json --noEmit && tsc -p packages/astro/tsconfig.build.json --noEmit",
+    "check:docs": "node scripts/check_api_docs.ts rehype satteri astro",
+    "check:manifests": "node scripts/core_dependency.ts",
+    "format": "dprint fmt",
+    "test": "node --test \"packages/rehype/tests/*_test.ts\" \"packages/satteri/tests/*_test.ts\" \"packages/astro/tests/*_test.ts\"",
+    "editor:check": "dprint check packages/editor-sdk/**/*.ts && oxlint --deny-warnings packages/editor-sdk && tsc -p packages/editor-sdk/tsconfig.json && tsc -p packages/editor-sdk/tsconfig.build.json --noEmit && node scripts/check_api_docs.ts editor-sdk",
+    "editor:test": "node --test \"packages/editor-sdk/tests/*_test.ts\"",
+    "core:status": "node scripts/core_dependency.ts",
+    "jsr:check": "npm run jsr:check:adapters && npm run jsr:check:editor-sdk",
+    "jsr:check:adapters": "cd packages/rehype && node ../../scripts/jsr.ts publish --dry-run && cd ../satteri && node ../../scripts/jsr.ts publish --dry-run && cd ../astro && node ../../scripts/jsr.ts publish --dry-run",
+    "jsr:check:editor-sdk": "cd packages/editor-sdk && node ../../scripts/jsr.ts publish --dry-run",
+    "npm:build": "node scripts/build_npm.ts",
+    "npm:build:rehype": "node scripts/build_npm.ts rehype",
+    "npm:build:satteri": "node scripts/build_npm.ts satteri",
+    "npm:build:astro": "node scripts/build_npm.ts astro",
+    "npm:build:editor-sdk": "node scripts/build_npm.ts editor-sdk",
+    "npm:install": "node scripts/npm_install.ts",
+    "npm:smoke": "node scripts/npm_smoke.mjs",
+    "npm:pack": "npm pack ./npm/rehype --dry-run && npm pack ./npm/satteri --dry-run && npm pack ./npm/astro --dry-run && node scripts/npm_editor_pack_check.mjs",
+    "npm:check": "npm run npm:build && npm run npm:install && npm run npm:smoke && npm run npm:pack"
+  },
+  "devDependencies": {
+    "@dprint/json": "0.26.0",
+    "@dprint/typescript": "0.101.0",
+    "@types/hast": "3.0.4",
+    "@types/node": "24.19.4",
+    "deno": "2.9.6",
+    "dprint": "0.65.0",
+    "dprint-plugin-yaml": "0.6.0",
+    "jsr": "0.14.3",
+    "oxlint": "1.96.0",
+    "typedoc": "0.28.20",
+    "typescript": "6.0.3",
+    "unified": "11.0.5"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

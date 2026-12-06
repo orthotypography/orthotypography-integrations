@@ -9,7 +9,31 @@ and Astro adapters (`rehype`, `satteri`, and `astro`) share one version and the
 
 ### Repository
 
-- `deno task core:status` reports whether each release lane depends on a
+- Move development from Deno to Node.js, whose team announced on
+  9 October 2026 that it will end its development of the Deno runtime after
+  one more year of maintenance releases. The Deno workspace becomes an npm
+  workspace: each package declares its name, version, exports, and
+  dependencies in a `package.json`, and repeats its name, version, and
+  license in a `jsr.json`; dependencies are locked in `package-lock.json`,
+  and `.npmrc` keeps the one-day minimum release age. Node.js 24, or 22.18 at
+  least, runs the TypeScript sources, tests, and scripts directly; tests run
+  on `node:test`, types are checked by TypeScript, formatting is done by
+  dprint with Deno's style, and linting by oxlint. The scripts are run with
+  `npm run`; `deno task publish:check` becomes `npm run jsr:check`. The
+  packages' sources are unchanged.
+- Build the npm packages with the TypeScript compiler instead of dnt. Their
+  exports, declarations, JavaScript, and files are the same; their
+  `package.json` declares `"type": "module"`, and the Astro integration no
+  longer lists `astro` among its dependencies as well as its peer
+  dependencies.
+- Release a lane without building the other: the adapters' Publish workflow
+  builds the three adapters only, where `deno task npm:check` built the editor
+  SDK too.
+- A development core commit is now written
+  `github:orthotypography/orthotypography#<sha>`; `npm run core:status`
+  reports each lane's core dependency as before.
+
+- `npm run core:status` (formerly `deno task core:status`) reports whether each release lane depends on a
   published core or on an immutable development commit. CI runs the JSR dry runs
   and npm package checks of a lane only when it depends on a published core, and
   `scripts/build_npm.ts` refuses to package a lane pinned to a development
