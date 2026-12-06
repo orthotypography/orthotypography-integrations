@@ -1,0 +1,24 @@
+{
+  "typescript": {
+    "deno": true
+  },
+  "json": {
+    "deno": true
+  },
+  "yaml": {},
+  "includes": [
+    "packages/**/*.{ts,json}",
+    "scripts/**/*.{ts,mjs}",
+    ".github/**/*.yml",
+    "*.json"
+  ],
+  "excludes": [
+    "package-lock.json",
+    "**/node_modules"
+  ],
+  "plugins": [
+    "./node_modules/@dprint/typescript/plugin.wasm",
+    "./node_modules/@dprint/json/plugin.wasm",
+    "./node_modules/dprint-plugin-yaml/plugin.wasm"
+  ]
+}

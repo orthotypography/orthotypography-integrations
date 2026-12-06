@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   applyTextChanges,
@@ -38,7 +39,7 @@ function groups(plan: DocumentPlan): readonly PlannedGroup[] {
   return plan.runs.flatMap((run) => run.groups);
 }
 
-Deno.test("plan links source diagnostics to grouped fixes and preserves inline nodes", () => {
+test("plan links source diagnostics to grouped fixes and preserves inline nodes", () => {
   const snapshot = source();
   const original = structuredClone(snapshot);
   const plan = prepareDocumentPlan(snapshot, rules);
@@ -73,7 +74,7 @@ Deno.test("plan links source diagnostics to grouped fixes and preserves inline n
   );
 });
 
-Deno.test("batch reproduces preview with native descending replacements", () => {
+test("batch reproduces preview with native descending replacements", () => {
   const snapshot = source();
   const plan = prepareDocumentPlan(snapshot, rules);
   const batch = validateDocumentPlan(plan, snapshot, groups(plan));
@@ -97,7 +98,7 @@ Deno.test("batch reproduces preview with native descending replacements", () => 
   }
 });
 
-Deno.test("source and plan are detached and deeply immutable", () => {
+test("source and plan are detached and deeply immutable", () => {
   const snapshot = source();
   const plan = prepareDocumentPlan(snapshot, rules);
   assert.notEqual(plan.source, snapshot);
@@ -118,7 +119,7 @@ Deno.test("source and plan are detached and deeply immutable", () => {
   );
 });
 
-Deno.test("rejects different document identity and newer revisions", () => {
+test("rejects different document identity and newer revisions", () => {
   const snapshot = source();
   const plan = prepareDocumentPlan(snapshot, rules);
   assert.throws(
@@ -141,7 +142,7 @@ Deno.test("rejects different document identity and newer revisions", () => {
   );
 });
 
-Deno.test("rejects context edits even when expected substrings still match", () => {
+test("rejects context edits even when expected substrings still match", () => {
   const snapshot = source();
   const plan = prepareDocumentPlan(snapshot, rules);
   const current = structuredClone(snapshot);
@@ -162,7 +163,7 @@ Deno.test("rejects context edits even when expected substrings still match", () 
   );
 });
 
-Deno.test("rejects changed identity, order, locale, protection and boundaries", () => {
+test("rejects changed identity, order, locale, protection and boundaries", () => {
   const snapshot = source();
   const plan = prepareDocumentPlan(snapshot, rules);
   const run = snapshot.runs[0];
@@ -192,7 +193,7 @@ Deno.test("rejects changed identity, order, locale, protection and boundaries", 
   );
 });
 
-Deno.test("rejects duplicate and missing identities before analysis", () => {
+test("rejects duplicate and missing identities before analysis", () => {
   const snapshot = source();
   const run = snapshot.runs[0];
   for (
@@ -213,7 +214,7 @@ Deno.test("rejects duplicate and missing identities before analysis", () => {
   }
 });
 
-Deno.test("plans cannot be forged, cloned, filtered or deserialized", () => {
+test("plans cannot be forged, cloned, filtered or deserialized", () => {
   const snapshot = source();
   const plan = prepareDocumentPlan(snapshot, rules);
   for (
@@ -230,7 +231,7 @@ Deno.test("plans cannot be forged, cloned, filtered or deserialized", () => {
   }
 });
 
-Deno.test("plans and batches cannot be reconstructed structurally", () => {
+test("plans and batches cannot be reconstructed structurally", () => {
   const snapshot = source();
   const plan = prepareDocumentPlan(snapshot, rules);
   const batch = validateDocumentPlan(plan, snapshot, groups(plan));
@@ -253,7 +254,7 @@ Deno.test("plans and batches cannot be reconstructed structurally", () => {
   assert.notEqual(reconstructedBatch, batch);
 });
 
-Deno.test("protected nodes retain text and participate in quote context", () => {
+test("protected nodes retain text and participate in quote context", () => {
   const snapshot: DocumentSnapshot = {
     ...source(),
     runs: [{
@@ -279,7 +280,7 @@ Deno.test("protected nodes retain text and participate in quote context", () => 
   );
 });
 
-Deno.test("separate runs never share quote context and node IDs are run scoped", () => {
+test("separate runs never share quote context and node IDs are run scoped", () => {
   const snapshot: DocumentSnapshot = {
     ...source(),
     runs: [
@@ -299,7 +300,7 @@ Deno.test("separate runs never share quote context and node IDs are run scoped",
   }
 });
 
-Deno.test("UTF-16 edits preserve astral characters and classifier protections", () => {
+test("UTF-16 edits preserve astral characters and classifier protections", () => {
   const snapshot: DocumentSnapshot = {
     ...source(),
     runs: [{
@@ -322,13 +323,17 @@ Deno.test("UTF-16 edits preserve astral characters and classifier protections", 
   assert.ok(value.startsWith("😀 Version 1.2.3"));
 });
 
-Deno.test("empty and unchanged documents produce no native operations", () => {
+test("empty and unchanged documents produce no native operations", () => {
   for (
-    const runs of [[], [{ id: "empty", locale: "fr-FR", nodes: [] }], [{
-      id: "plain",
-      locale: "fr-FR",
-      nodes: [{ id: "n", value: "Bonjour." }],
-    }]]
+    const runs of [
+      [],
+      [{ id: "empty", locale: "fr-FR", nodes: [] }],
+      [{
+        id: "plain",
+        locale: "fr-FR",
+        nodes: [{ id: "n", value: "Bonjour." }],
+      }],
+    ]
   ) {
     const snapshot = { ...source(), runs };
     const plan = prepareDocumentPlan(snapshot, rules);
@@ -339,7 +344,7 @@ Deno.test("empty and unchanged documents produce no native operations", () => {
   }
 });
 
-Deno.test("a changed untouched run invalidates the entire batch", () => {
+test("a changed untouched run invalidates the entire batch", () => {
   const snapshot = {
     ...source(),
     runs: [...source().runs, {
@@ -369,7 +374,7 @@ function single(value: string): DocumentSnapshot {
   };
 }
 
-Deno.test("one review pass proposes every rule and reproduces the fix output", () => {
+test("one review pass proposes every rule and reproduces the fix output", () => {
   const snapshot = single("Il dit « Quoi ? » et paie 1200 €.");
   const plan = prepareDocumentPlan(snapshot, IMPRIMERIE_NATIONALE_RULES);
   const fix = runTextNodePipeline(
@@ -391,7 +396,7 @@ Deno.test("one review pass proposes every rule and reproduces the fix output", (
   assert.ok(plan.runs[0].groups.some((g) => g.suggested));
 });
 
-Deno.test("a batch contains exactly the changes of the accepted groups", () => {
+test("a batch contains exactly the changes of the accepted groups", () => {
   const snapshot = single("Bonjour , monde ! Il dit «oui» ; puis.");
   const plan = prepareDocumentPlan(snapshot, rules);
   const run = plan.runs[0];
@@ -414,7 +419,7 @@ Deno.test("a batch contains exactly the changes of the accepted groups", () => {
   assert.deepEqual(validateDocumentPlan(plan, snapshot, []).runs, []);
 });
 
-Deno.test("every union of groups applies and all groups reproduce the preview", () => {
+test("every union of groups applies and all groups reproduce the preview", () => {
   const snapshot = single("Bonjour , monde ! Il dit «oui» ; puis : fin.");
   const plan = prepareDocumentPlan(snapshot, IMPRIMERIE_NATIONALE_RULES);
   const all = groups(plan);
@@ -431,7 +436,7 @@ Deno.test("every union of groups applies and all groups reproduce the preview", 
   );
 });
 
-Deno.test("only original groups of the same plan are accepted, once each", () => {
+test("only original groups of the same plan are accepted, once each", () => {
   const snapshot = single("Bonjour , monde !");
   const plan = prepareDocumentPlan(snapshot, rules);
   const other = prepareDocumentPlan(snapshot, rules);
@@ -454,7 +459,7 @@ Deno.test("only original groups of the same plan are accepted, once each", () =>
   );
 });
 
-Deno.test("dismissed proposals are reported but recomputed out of the cascade", () => {
+test("dismissed proposals are reported but recomputed out of the cascade", () => {
   const snapshot = single("Bonjour , monde !");
   const plan = prepareDocumentPlan(snapshot, rules);
   const target = plan.runs[0].diagnostics.find((d) =>
@@ -493,7 +498,7 @@ Deno.test("dismissed proposals are reported but recomputed out of the cascade", 
   );
 });
 
-Deno.test("a group whose proposals cancel each other has no change to accept", () => {
+test("a group whose proposals cancel each other has no change to accept", () => {
   const insert = syntheticRule([{ start: 1, end: 1, replacement: "x" }], {
     id: "x-test.insert",
   });
@@ -529,7 +534,7 @@ Deno.test("a group whose proposals cancel each other has no change to accept", (
   );
 });
 
-Deno.test("run locales are canonical and must be supported by the rules", () => {
+test("run locales are canonical and must be supported by the rules", () => {
   const lowercase = single("Bonjour , monde !");
   const canonical = prepareDocumentPlan(lowercase, rules);
   const lower = prepareDocumentPlan({

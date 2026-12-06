@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-const rootConfig = JSON.parse(await readFile("deno.json", "utf8"));
-const adapterCoreVersion = rootConfig.imports["@orthotypography/core"]
-  .replace(/^jsr:@orthotypography\/core@/, "");
-const editorConfig = JSON.parse(
-  await readFile("packages/editor-sdk/deno.json", "utf8"),
-);
-const editorCoreVersion = editorConfig.imports["@orthotypography/core"]
-  .replace(/^jsr:@orthotypography\/core@/, "");
+async function coreVersion(directory) {
+  const manifest = JSON.parse(
+    await readFile(`packages/${directory}/package.json`, "utf8"),
+  );
+  return manifest.dependencies["@orthotypography/core"];
+}
+const adapterCoreVersion = await coreVersion("rehype");
+const editorCoreVersion = await coreVersion("editor-sdk");
 
 function esmTarget(entry) {
   if (typeof entry === "string") return entry;

@@ -2,7 +2,7 @@
 
 A JavaScript-compatible foundation for document editor adapters. It prepares
 immutable correction plans and validates their complete source before a native
-editor transaction. The module contains no editor API or Deno runtime
+editor transaction. The module contains no editor API or runtime-specific
 dependency.
 
 This is an alpha release. Its API may change before `1.0.0`. It uses
@@ -165,12 +165,12 @@ mechanism. The in-memory reference adapter implements this contract.
 
 ## Development
 
-From this directory:
+From the repository root:
 
 ```sh
-deno task check
-deno task test
+npm run editor:check
+npm run editor:test
 ```
 
-The independent configuration and CI job do not alter the released packages'
-builds, dependency versions, or publishing workflow.
+The independent scripts and CI job do not alter the released packages' builds,
+dependency versions, or publishing workflow.

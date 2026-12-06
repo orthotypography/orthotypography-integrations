@@ -13,11 +13,11 @@ point d'entrée `./google-docs`, l'est depuis le commit
 
 | Chantier                   | État vérifié                                                                                                                                                                                                                                                     | Preuve                                                                                                                                                                                |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Markdown / Astro           | Rehype, Sätteri et Astro publiés en `0.2.0-alpha.0`, cible Astro 7 ; processeur configuré préservé, diagnostics en coordonnées sources et changements localisés exposés, application tout ou rien                                                                | [Release](https://github.com/orthotypography/orthotypography-integrations/releases/tag/v0.2.0-alpha.0), [configuration](../deno.json)                                                 |
-| Dépendance des adaptateurs | Cœur publié `0.2.0-alpha.0`                                                                                                                                                                                                                                      | [Configuration](../deno.json), `deno task core:status`                                                                                                                                |
+| Markdown / Astro           | Rehype, Sätteri et Astro publiés en `0.2.0-alpha.0`, cible Astro 7 ; processeur configuré préservé, diagnostics en coordonnées sources et changements localisés exposés, application tout ou rien                                                                | [Release](https://github.com/orthotypography/orthotypography-integrations/releases/tag/v0.2.0-alpha.0), [manifestes](../packages/rehype/package.json)                                                 |
+| Dépendance des adaptateurs | Cœur publié `0.2.0-alpha.0`                                                                                                                                                                                                                                      | [Manifestes](../packages/rehype/package.json), `npm run core:status`                                                                                                                                |
 | SDK neutre                 | `@orthotypography/editor-sdk@0.3.0-alpha.0` publié, point d'entrée neutre unique ; passe `review` unique, groupes de propositions, acceptation par groupes entiers, propositions écartées ; plans immuables, validation complète, adaptateur atomique en mémoire | [Release SDK](https://github.com/orthotypography/orthotypography-integrations/releases/tag/editor-sdk-v0.3.0-alpha.0), [README SDK](../packages/editor-sdk/README.md)                 |
-| Dépendance du SDK          | Cœur publié `0.2.0-alpha.0`                                                                                                                                                                                                                                      | [Manifeste SDK](../packages/editor-sdk/deno.json), `deno task core:status`                                                                                                            |
-| Point d'entrée Google Docs | Livré dans `@orthotypography/editor-sdk` jusqu'à `0.2.0-alpha.0` ; retiré en `0.3.0-alpha.0`, publié le 20 octobre. L'adaptateur Google Docs est développé hors de ce dépôt                                                                                      | [CHANGELOG](../CHANGELOG.md), [manifeste SDK](../packages/editor-sdk/deno.json)                                                                                                       |
+| Dépendance du SDK          | Cœur publié `0.2.0-alpha.0`                                                                                                                                                                                                                                      | [Manifeste SDK](../packages/editor-sdk/package.json), `npm run core:status`                                                                                                            |
+| Point d'entrée Google Docs | Livré dans `@orthotypography/editor-sdk` jusqu'à `0.2.0-alpha.0` ; retiré en `0.3.0-alpha.0`, publié le 20 octobre. L'adaptateur Google Docs est développé hors de ce dépôt                                                                                      | [CHANGELOG](../CHANGELOG.md), [manifeste SDK](../packages/editor-sdk/package.json)                                                                                                       |
 | Tests SDK                  | 33 tests hors ligne au 20 octobre, sur le cœur `0.2.0-alpha.0` : passe `review`, groupes, acceptation partielle, corrections écartées, adaptateur en mémoire, point d'entrée unique                                                                              | Tests du SDK, CI                                                                                                                                                                      |
 | Validation réelle          | Le point d'entrée Google Docs a été validé en réel le 6 septembre (connecteur Google Drive, cœur `0.1.0-alpha.2`) et le 19 octobre (transport REST, cœur `ae78ecd`) ; ces validations portaient sur le SDK et ce point d'entrée ensemble, à leur version d'alors | [Compte rendu au commit `cabfce0`](https://github.com/orthotypography/orthotypography-integrations/blob/cabfce09e9f7db0359d69d7a24b019b9c3deafce/docs/google-docs-live-validation.md) |
 
@@ -103,6 +103,42 @@ finale de la présence de la version sur les deux registres et du tag npm
 attendu. Le paquet npm est en `0.3.0-alpha.0`, tag `latest`, avec attestation de
 provenance et `gitHead` `e645e4a` ; il n'exporte que `.`. Les adaptateurs ne
 sont pas republiés.
+
+## Passage à Node.js
+
+L’équipe de Deno a annoncé le 9 octobre 2026, en rejoignant Cloudflare, qu’elle
+maintiendrait le runtime un an par des versions correctives mensuelles, puis
+cesserait de le développer. Le dépôt quitte donc Deno pour Node.js, comme le
+cœur et sur le modèle de `greek-conversion`. Les paquets publiés n’en dépendent
+pas.
+
+- **Implémenté, à valider en revue** : [PR nº 23](https://github.com/orthotypography/orthotypography-integrations/pull/23), indépendante de la [PR nº 92 du cœur](https://github.com/orthotypography/orthotypography/pull/92). Espace de
+  travail npm ; `package.json` et `jsr.json` par paquet au lieu des `deno.json` ;
+  dépendances verrouillées par `package-lock.json`, âge minimal d’un jour
+  conservé dans `.npmrc` ; tests sur `node:test` ; types vérifiés par TypeScript ;
+  formatage par dprint, lint par oxlint, documentation vérifiée par TypeDoc ;
+  paquets npm compilés par TypeScript au lieu de dnt ; workflows sans Deno, sauf
+  le binaire épinglé qu’exécute `jsr publish`. Chaque voie se publie sans
+  construire l’autre.
+- **Validé hors ligne** : 28 tests des adaptateurs et 33 du SDK sous Node.js 22
+  et 24 ; les quatre paquets npm compilés depuis `main` ont exactement les
+  déclarations et le JavaScript des versions publiées (adaptateurs
+  `0.2.0-alpha.0`, SDK `0.3.0-alpha.0`), aux fichiers propres à dnt près ; essais
+  à blanc JSR réussis pour les quatre paquets.
+- **Changement de paquet à la prochaine publication** : `@orthotypography/astro`
+  ne déclare plus `astro` parmi ses dépendances, seulement parmi ses dépendances
+  pair (`^7.0.0`) ; dnt l’y ajoutait.
+- **Points ouverts** :
+  - dépendance de développement : npm ne sait pas installer un commit du cœur,
+    dont le `package.json` est privé et qui ne construit son paquet que sur
+    demande. Options : script `prepare` dans le cœur, archive construite par la
+    CI du cœur, ou script local de construction. Décision à prendre par la
+    coordination avant le prochain épinglage sur un commit ;
+  - sur JSR, les dépendances viennent désormais des `package.json` : le cœur
+    devrait y figurer en `npm:@orthotypography/core` et non plus en
+    `jsr:`, à confirmer à la première publication ;
+  - `astro@7.2.9`, épinglé pour les tests, est signalé par `npm audit`
+    (versions `<=7.4.6`) ; montée de version à traiter à part.
 
 ## Prochaines tâches proposées
 

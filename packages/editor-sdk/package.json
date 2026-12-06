@@ -1,0 +1,31 @@
+{
+  "name": "@orthotypography/editor-sdk",
+  "version": "0.3.0-alpha.0",
+  "private": true,
+  "description": "Guarded, editor-neutral document plans and atomic batches",
+  "keywords": [
+    "editor",
+    "typography",
+    "orthotypography",
+    "unicode"
+  ],
+  "homepage": "https://github.com/orthotypography/orthotypography-integrations/tree/main/packages/editor-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/orthotypography/orthotypography-integrations/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orthotypography/orthotypography-integrations.git",
+    "directory": "packages/editor-sdk"
+  },
+  "license": "MIT",
+  "author": "Antoine Boquet",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./mod.ts"
+  },
+  "dependencies": {
+    "@orthotypography/core": "0.2.0-alpha.0"
+  }
+}

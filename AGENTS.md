@@ -38,9 +38,13 @@ address them in scoped changes.
 
 ## Runtime and design
 
-Target the JavaScript ecosystem, including browsers and server runtimes. Deno 2
-is the canonical development environment, not a required consumer runtime. Keep
-runtime-specific facilities at explicit boundaries. Preserve deterministic,
+Target the JavaScript ecosystem, including browsers and server runtimes.
+Node.js (24, or 22.18 at least) is the canonical development environment, not a
+required consumer runtime: package sources use no runtime API and are
+type-checked without Node.js types. Node.js runs the TypeScript sources, tests,
+and scripts directly, so write only erasable TypeScript syntax and import
+relative modules with their `.ts` extension. Keep runtime-specific facilities
+at explicit boundaries. Preserve deterministic,
 source-backed rules, protected content, source coordinates, and atomic edits. Do
 not introduce a model service into the normalization engine.
 
@@ -75,22 +79,28 @@ Astro adapters share the `v<version>` release lane. The editor SDK has its own
 dependencies implicitly. Consult current package manifests and release workflows
 before changing either lane.
 
-Each lane depends on a published core version or on an explicitly documented
-immutable development dependency: a full core commit SHA, recorded in the
-roadmap with the core pull requests it contains. A lane on a development
+Each lane depends on an exact published core version, declared in the
+`package.json` of its packages, or on an explicitly documented immutable
+development dependency: a full core commit SHA, recorded in the roadmap with
+the core pull requests it contains. Under Node.js, how such a commit is
+installed is still an open decision (`docs/roadmap.md`). A lane on a development
 dependency cannot be packaged or released; move it to the published core in a
 dedicated pull request once publication is authorized.
 
 ## Validation
 
-- Markdown/Astro changes: `deno task check` and `deno task test`.
-- SDK changes: `deno task editor:check` and `deno task editor:test`. The root
-  test task does not run SDK tests.
-- SDK packaging: `deno task npm:build:editor-sdk`,
+Install the development tools with `npm ci`; the scripts are defined in
+`package.json`.
+
+- Markdown/Astro changes: `npm run check` and `npm test`.
+- SDK changes: `npm run editor:check` and `npm run editor:test`. The root test
+  script does not run SDK tests.
+- SDK packaging: `npm run npm:build:editor-sdk`, `npm run npm:install`,
   `node scripts/npm_editor_smoke.mjs`, and
   `node scripts/npm_editor_pack_check.mjs`.
-- Shared packaging changes: `deno task publish:check` and `deno task npm:check`,
-  plus both affected test lanes.
+- Shared packaging changes: `npm run jsr:check` and `npm run npm:check`, plus
+  both affected test lanes.
 - For documentation-only changes, inspect Markdown, links, and factual claims.
-  The root formatter configuration does not include Markdown, so check changed
-  Markdown explicitly. Report live checks separately from offline fixtures.
+  The formatter configuration (`dprint.json`) does not include Markdown, so
+  check changed Markdown explicitly. Report live checks separately from offline
+  fixtures.

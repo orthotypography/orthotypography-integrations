@@ -29,38 +29,34 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.release.tag_name || inputs.tag }}
-      - uses: denoland/setup-deno@v2
+      - uses: actions/setup-node@v6
         with:
-          deno-version: v2.x
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.14.0
+          node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # The development tools at the versions of package-lock.json.
+      - run: npm ci
       - name: Resolve editor SDK release metadata
         id: release
         run: >-
-          deno run --allow-read --allow-env --allow-write
-          scripts/editor_release_metadata.ts
+          node scripts/editor_release_metadata.ts
           "${{ github.event.release.tag_name || inputs.tag }}"
-      - run: deno task editor:check
-      - run: deno task editor:test
-      - run: >-
-          deno publish --dry-run --check
-          --config packages/editor-sdk/deno.json
-      - run: deno task npm:build:editor-sdk
+      - run: npm run editor:check
+      - run: npm run editor:test
+      - run: npm run jsr:check:editor-sdk
+      - run: npm run npm:build:editor-sdk
+      - run: npm run npm:install
+      - run: node scripts/npm_smoke.mjs editor-sdk
       - run: node scripts/npm_editor_smoke.mjs
       - run: node scripts/npm_editor_pack_check.mjs
       - name: Resolve editor SDK registry state
         id: registry
-        run: >-
-          deno run --allow-net=jsr.io,registry.npmjs.org
-          --allow-read --allow-env --allow-write
-          scripts/editor_release_registry.ts
+        run: node scripts/editor_release_registry.ts
       - name: Publish editor SDK to JSR
         if: steps.registry.outputs.editor_jsr_exists != 'true'
-        run: >-
-          deno publish --check
-          --config packages/editor-sdk/deno.json
+        working-directory: packages/editor-sdk
+        # Authenticated by the workflow's OIDC token.
+        run: node ../../scripts/jsr.ts publish
       - name: Install trusted-publishing npm client
         if: steps.registry.outputs.editor_npm_exists != 'true'
         run: npm install --global npm@11.5.1
@@ -72,6 +68,4 @@ jobs:
           --access public
           --provenance
       - name: Verify complete editor SDK release
-        run: >-
-          deno run --allow-net=jsr.io,registry.npmjs.org
-          --allow-read scripts/editor_release_registry.ts --require-all
+        run: node scripts/editor_release_registry.ts --require-all

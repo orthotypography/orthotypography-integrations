@@ -1,8 +1,5 @@
-import astroConfig from "../packages/astro/deno.json" with { type: "json" };
-import rehypeConfig from "../packages/rehype/deno.json" with { type: "json" };
-import satteriConfig from "../packages/satteri/deno.json" with {
-  type: "json",
-};
+import { appendFile } from "node:fs/promises";
+import { adapterLaneVersion, readPackage } from "./manifests.ts";
 import {
   fetchRegistryPresence,
   fetchSelectedNpmTag,
@@ -18,29 +15,32 @@ export interface PackageRelease {
   readonly version: string;
 }
 
-const packages: readonly PackageRelease[] = [
-  { key: "rehype", name: rehypeConfig.name, version: rehypeConfig.version },
-  {
-    key: "satteri",
-    name: satteriConfig.name,
-    version: satteriConfig.version,
-  },
-  { key: "astro", name: astroConfig.name, version: astroConfig.version },
-];
+function packages(): readonly PackageRelease[] {
+  adapterLaneVersion();
+  return (["rehype", "satteri", "astro"] as const).map((key) => {
+    const { name, version } = readPackage(key);
+    return { key, name, version };
+  });
+}
 
 async function allPresence(): Promise<
   readonly [PackageRelease, RegistryPresence][]
 > {
-  return await Promise.all(packages.map(async (packageRelease) =>
-    [
-      packageRelease,
-      await fetchRegistryPresence(packageRelease.name, packageRelease.version),
-    ] as const
-  ));
+  return await Promise.all(
+    packages().map(async (packageRelease) =>
+      [
+        packageRelease,
+        await fetchRegistryPresence(
+          packageRelease.name,
+          packageRelease.version,
+        ),
+      ] as const
+    ),
+  );
 }
 
 async function writeOutputs(): Promise<void> {
-  const outputPath = Deno.env.get("GITHUB_OUTPUT");
+  const outputPath = process.env.GITHUB_OUTPUT;
   if (outputPath === undefined) {
     throw new Error("GITHUB_OUTPUT is not available.");
   }
@@ -49,7 +49,7 @@ async function writeOutputs(): Promise<void> {
     `${packageRelease.key}_jsr_exists=${presence.jsr}`,
     `${packageRelease.key}_npm_exists=${presence.npm}`,
   ]).join("\n");
-  await Deno.writeTextFile(outputPath, `${output}\n`, { append: true });
+  await appendFile(outputPath, `${output}\n`);
   for (const [packageRelease, presence] of states) {
     console.log(
       `${packageRelease.name}@${packageRelease.version}: JSR=${presence.jsr}, npm=${presence.npm}`,
@@ -87,7 +87,7 @@ async function requireCompleteRelease(): Promise<void> {
 }
 
 if (import.meta.main) {
-  if (Deno.args.includes("--require-all")) {
+  if (process.argv.slice(2).includes("--require-all")) {
     await requireCompleteRelease();
   } else {
     await writeOutputs();

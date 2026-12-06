@@ -1,0 +1,32 @@
+{
+  "name": "@orthotypography/rehype",
+  "version": "0.2.0-alpha.0",
+  "private": true,
+  "description": "Rehype adapter for source-backed orthotypography rules",
+  "keywords": [
+    "rehype",
+    "typography",
+    "orthotypography",
+    "hast",
+    "unicode"
+  ],
+  "homepage": "https://github.com/orthotypography/orthotypography-integrations/tree/main/packages/rehype#readme",
+  "bugs": {
+    "url": "https://github.com/orthotypography/orthotypography-integrations/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orthotypography/orthotypography-integrations.git",
+    "directory": "packages/rehype"
+  },
+  "license": "MIT",
+  "author": "Antoine Boquet",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/mod.ts"
+  },
+  "dependencies": {
+    "@orthotypography/core": "0.2.0-alpha.0"
+  }
+}

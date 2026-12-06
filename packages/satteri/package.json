@@ -1,0 +1,33 @@
+{
+  "name": "@orthotypography/satteri",
+  "version": "0.2.0-alpha.0",
+  "private": true,
+  "description": "Native Sätteri adapter for source-backed orthotypography rules",
+  "keywords": [
+    "satteri",
+    "astro",
+    "typography",
+    "orthotypography",
+    "hast"
+  ],
+  "homepage": "https://github.com/orthotypography/orthotypography-integrations/tree/main/packages/satteri#readme",
+  "bugs": {
+    "url": "https://github.com/orthotypography/orthotypography-integrations/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orthotypography/orthotypography-integrations.git",
+    "directory": "packages/satteri"
+  },
+  "license": "MIT",
+  "author": "Antoine Boquet",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./src/mod.ts"
+  },
+  "dependencies": {
+    "@orthotypography/core": "0.2.0-alpha.0",
+    "satteri": "^0.10.5"
+  }
+}

@@ -1,7 +1,6 @@
+import { appendFile } from "node:fs/promises";
+import { readPackage } from "./manifests.ts";
 import { npmDistTag } from "./npm_dist_tag.ts";
-import editorSdkConfig from "../packages/editor-sdk/deno.json" with {
-  type: "json",
-};
 
 export interface EditorReleaseMetadata {
   readonly version: string;
@@ -21,17 +20,16 @@ export function resolveEditorReleaseMetadata(
 }
 
 if (import.meta.main) {
-  const outputPath = Deno.env.get("GITHUB_OUTPUT");
+  const outputPath = process.env.GITHUB_OUTPUT;
   if (outputPath === undefined) {
     throw new Error("GITHUB_OUTPUT is not available.");
   }
   const metadata = resolveEditorReleaseMetadata(
-    Deno.args[0],
-    editorSdkConfig.version,
+    process.argv[2],
+    readPackage("editor-sdk").version,
   );
-  await Deno.writeTextFile(
+  await appendFile(
     outputPath,
     `version=${metadata.version}\nnpm_tag=${metadata.npmTag}\n`,
-    { append: true },
   );
 }

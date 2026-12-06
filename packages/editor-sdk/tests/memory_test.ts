@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import { IMPRIMERIE_NATIONALE_RULES } from "@orthotypography/core";
 import {
@@ -38,7 +39,7 @@ function prepare(snapshot: DocumentSnapshot) {
   return { plan, batch: validateDocumentPlan(plan, snapshot, groups) };
 }
 
-Deno.test("memory commits all runs and preserves nodes, protections and UTF-16", () => {
+test("memory commits all runs and preserves nodes, protections and UTF-16", () => {
   const initial = source();
   const memory = createMemoryDocument(initial);
   const before = memory.read();
@@ -58,7 +59,7 @@ Deno.test("memory commits all runs and preserves nodes, protections and UTF-16",
   assert.equal(memory.read(), after);
 });
 
-Deno.test("memory snapshots cannot be changed through input or output aliases", () => {
+test("memory snapshots cannot be changed through input or output aliases", () => {
   const initial = source();
   const memory = createMemoryDocument(initial);
   Object.assign(initial.runs[0].nodes[0], { value: "changed" });
@@ -73,7 +74,7 @@ Deno.test("memory snapshots cannot be changed through input or output aliases", 
   assert.equal(after.runs[0].nodes[0].value, "😀 Bonjour ");
 });
 
-Deno.test("an edit after validation rejects the entire batch without partial writes", () => {
+test("an edit after validation rejects the entire batch without partial writes", () => {
   const memory = createMemoryDocument(source());
   const { batch } = prepare(memory.read());
   const runs = structuredClone(memory.read().runs);
@@ -84,7 +85,7 @@ Deno.test("an edit after validation rejects the entire batch without partial wri
   assert.deepEqual(memory.read().runs[0], source().runs[0]);
 });
 
-Deno.test("restoring original text cannot revive an old batch", () => {
+test("restoring original text cannot revive an old batch", () => {
   const memory = createMemoryDocument(source());
   const before = memory.read();
   const { batch } = prepare(before);
@@ -95,7 +96,7 @@ Deno.test("restoring original text cannot revive an old batch", () => {
   assert.throws(() => memory.commit(batch), /Stale/);
 });
 
-Deno.test("invalid late run and stale external edits leave the state intact", () => {
+test("invalid late run and stale external edits leave the state intact", () => {
   const memory = createMemoryDocument(source());
   const before = memory.read();
   assert.throws(
@@ -111,7 +112,7 @@ Deno.test("invalid late run and stale external edits leave the state intact", ()
   assert.equal(memory.read(), before);
 });
 
-Deno.test("memory rejects reconstructed batches and mismatched document context", () => {
+test("memory rejects reconstructed batches and mismatched document context", () => {
   const initial = source();
   const { batch } = prepare(initial);
   const memory = createMemoryDocument(initial);
@@ -128,7 +129,7 @@ Deno.test("memory rejects reconstructed batches and mismatched document context"
   assert.equal(divergent.read(), before);
 });
 
-Deno.test("empty batches preserve revision but still reject stale context", () => {
+test("empty batches preserve revision but still reject stale context", () => {
   const memory = createMemoryDocument({ ...source(), runs: [] });
   const before = memory.read();
   const { batch } = prepare(before);
@@ -137,7 +138,7 @@ Deno.test("empty batches preserve revision but still reject stale context", () =
   assert.throws(() => memory.commit(batch), /Stale/);
 });
 
-Deno.test("competing validated batches allow only the first writer", async () => {
+test("competing validated batches allow only the first writer", async () => {
   const memory = createMemoryDocument(source());
   const first = prepare(memory.read()).batch;
   const second = prepare(memory.read()).batch;
@@ -152,7 +153,7 @@ Deno.test("competing validated batches allow only the first writer", async () =>
   }
 });
 
-Deno.test("memory commits accepted groups only and revalidates them", () => {
+test("memory commits accepted groups only and revalidates them", () => {
   const memory = createMemoryDocument(source());
   const before = memory.read();
   const plan = prepareDocumentPlan(before, IMPRIMERIE_NATIONALE_RULES);

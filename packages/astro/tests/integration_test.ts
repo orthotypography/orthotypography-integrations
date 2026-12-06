@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   type RuntimeRule,
@@ -49,7 +50,7 @@ function setup(
   return update;
 }
 
-Deno.test("Astro integration selects Unified and appends the rehype adapter", () => {
+test("Astro integration selects Unified and appends the rehype adapter", () => {
   const previousPlugin = () => undefined;
   const integration = orthotypography({
     runTextNodePipeline: runner,
@@ -81,7 +82,7 @@ Deno.test("Astro integration selects Unified and appends the rehype adapter", ()
   );
 });
 
-Deno.test("each integration owns an isolated processor configuration", () => {
+test("each integration owns an isolated processor configuration", () => {
   const options = {
     runTextNodePipeline: runner,
     rules: [testRule],
@@ -102,7 +103,7 @@ Deno.test("each integration owns an isolated processor configuration", () => {
   assert.equal(second.options.rehypePlugins.length, 1);
 });
 
-Deno.test("Astro integration preserves Sätteri and appends its native plugin", async () => {
+test("Astro integration preserves Sätteri and appends its native plugin", async () => {
   const processor = satteri({ features: { smartPunctuation: false } });
   const integration = orthotypography({
     rules: SAFE_PUNCTUATION_RULES,
@@ -121,7 +122,7 @@ Deno.test("Astro integration preserves Sätteri and appends its native plugin", 
   assert.equal(result.code.trim(), "<p>Bonjour, monde.</p>");
 });
 
-Deno.test("Astro integration preserves an explicit Unified processor", () => {
+test("Astro integration preserves an explicit Unified processor", () => {
   const processor = unified({ smartypants: false });
   const update = setup(
     orthotypography({
@@ -139,7 +140,7 @@ Deno.test("Astro integration preserves an explicit Unified processor", () => {
   assert.equal(configured.options.rehypePlugins.length, 1);
 });
 
-Deno.test("Astro's Unified renderer applies the core", async () => {
+test("Astro's Unified renderer applies the core", async () => {
   const update = setup(orthotypography({
     rules: SAFE_PUNCTUATION_RULES,
     locale: "fr-FR",

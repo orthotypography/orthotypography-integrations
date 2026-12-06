@@ -74,8 +74,8 @@ prévisualisation tant que cette garantie n'est pas résolue.
 La configuration autonome du SDK épingle sa propre version du cœur, publiée
 (`0.2.0-alpha.0` au 19 octobre 2026) ou, pendant la préparation d'une ligne du
 cœur, un commit immuable documenté dans la feuille de route ; dans ce dernier
-cas, le SDK ne peut être ni empaqueté ni publié. Deno sert uniquement au
-développement ; le code de production utilise des fonctions JavaScript standard.
+cas, le SDK ne peut être ni empaqueté ni publié. Node.js sert uniquement au
+développement (Deno jusqu’en décembre 2026) ; le code de production utilise des fonctions JavaScript standard.
 
 L'adaptateur de référence `createMemoryDocument` expose `read`, `commit` et
 `replaceRuns`. Il accepte uniquement les lots originaux du module, revalide le

@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { RuntimeRule } from "@orthotypography/core";
 import type { Root } from "hast";
@@ -16,7 +17,7 @@ const runner: TextNodePipelineRunner = (nodes) => ({
 });
 const testRule = {} as RuntimeRule;
 
-Deno.test("plugin signature is accepted by unified for a HAST root", async () => {
+test("plugin signature is accepted by unified for a HAST root", async () => {
   const processor = unified().use(rehypeOrthotypography, {
     runTextNodePipeline: runner,
     rules: [testRule],

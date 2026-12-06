@@ -1,0 +1,12 @@
+{
+  // The Markdown and Astro adapters, their tests, and the scripts. The editor
+  // SDK is checked on its own (`packages/editor-sdk/tsconfig.json`).
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "packages/rehype",
+    "packages/satteri",
+    "packages/astro",
+    "scripts"
+  ],
+  "exclude": ["**/node_modules"]
+}

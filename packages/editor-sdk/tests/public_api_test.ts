@@ -1,12 +1,13 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   createMemoryDocument,
   prepareDocumentPlan,
   validateDocumentPlan,
 } from "../mod.ts";
-import config from "../deno.json" with { type: "json" };
+import { readFileSync } from "node:fs";
 
-Deno.test("the public entry point exposes supported APIs", () => {
+test("the public entry point exposes supported APIs", () => {
   for (
     const value of [
       createMemoryDocument,
@@ -18,6 +19,13 @@ Deno.test("the public entry point exposes supported APIs", () => {
   }
 });
 
-Deno.test("the package declares only the neutral entry point", () => {
-  assert.deepEqual(config.exports, { ".": "./mod.ts" });
+function manifest(name: string): { exports?: unknown } {
+  return JSON.parse(
+    readFileSync(new URL(`../${name}`, import.meta.url), "utf8"),
+  );
+}
+
+test("the package declares only the neutral entry point", () => {
+  assert.deepEqual(manifest("jsr.json").exports, { ".": "./mod.ts" });
+  assert.deepEqual(manifest("package.json").exports, { ".": "./mod.ts" });
 });

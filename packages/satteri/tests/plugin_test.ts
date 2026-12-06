@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   IMPRIMERIE_NATIONALE_PUNCTUATION_RULES,
@@ -7,7 +8,7 @@ import {
 import { markdownToHtml } from "satteri";
 import { satteriOrthotypography } from "../src/mod.ts";
 
-Deno.test("native Sätteri plugin fixes text in inline descendants", async () => {
+test("native Sätteri plugin fixes text in inline descendants", async () => {
   const result = await markdownToHtml("Bonjour , *monde !*", {
     features: { smartPunctuation: false },
     hastPlugins: [
@@ -22,7 +23,7 @@ Deno.test("native Sätteri plugin fixes text in inline descendants", async () =>
   assert.equal(result.html.trim(), "<p>Bonjour, <em>monde !</em></p>");
 });
 
-Deno.test("native Sätteri plugin preserves excluded code", async () => {
+test("native Sätteri plugin preserves excluded code", async () => {
   const result = await markdownToHtml("Bonjour , `code , test`.", {
     features: { smartPunctuation: false },
     hastPlugins: [
@@ -40,7 +41,7 @@ Deno.test("native Sätteri plugin preserves excluded code", async () => {
   );
 });
 
-Deno.test("native Sätteri plugin exposes lint diagnostics", async () => {
+test("native Sätteri plugin exposes lint diagnostics", async () => {
   const observed: unknown[] = [];
   const result = await markdownToHtml("Bonjour , monde.", {
     features: { smartPunctuation: false },
@@ -64,7 +65,7 @@ Deno.test("native Sätteri plugin exposes lint diagnostics", async () => {
   assert.equal(diagnostics?.length, 1);
 });
 
-Deno.test("native Sätteri plugin exposes source-coordinate changes", async () => {
+test("native Sätteri plugin exposes source-coordinate changes", async () => {
   const observed: TextChange[] = [];
   const result = await markdownToHtml("Bonjour , monde.", {
     features: { smartPunctuation: false },

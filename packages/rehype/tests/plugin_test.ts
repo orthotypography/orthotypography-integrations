@@ -1,3 +1,4 @@
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   IMPRIMERIE_NATIONALE_RULES,
@@ -16,7 +17,7 @@ import {
 
 const testRule = {} as RuntimeRule;
 
-Deno.test("adapter uses the core runner by default", () => {
+test("adapter uses the core runner by default", () => {
   const tree: HastRoot = {
     type: "root",
     children: [{ type: "text", value: "Bonjour , monde." }],
@@ -31,7 +32,7 @@ Deno.test("adapter uses the core runner by default", () => {
   assert.equal(tree.children[0].value, "Bonjour, monde.");
 });
 
-Deno.test("adapter exposes source-coordinate changes", () => {
+test("adapter exposes source-coordinate changes", () => {
   const tree: HastRoot = {
     type: "root",
     children: [{ type: "text", value: "Bonjour , monde." }],
@@ -53,7 +54,7 @@ Deno.test("adapter exposes source-coordinate changes", () => {
   assert.deepEqual(file.data.orthotypographyChanges, observed);
 });
 
-Deno.test("fix diagnostics stay located in the source text nodes", () => {
+test("fix diagnostics stay located in the source text nodes", () => {
   const sources = ["Il dit «Quoi?» et paie ", "1200 €", "."];
   const tree: HastRoot = {
     type: "root",
@@ -118,7 +119,7 @@ function fixRunner(
   };
 }
 
-Deno.test("inline descendants form one logical text run", () => {
+test("inline descendants form one logical text run", () => {
   const calls: AdapterTextNodeInput[][] = [];
   const tree: HastRoot = {
     type: "root",
@@ -151,7 +152,7 @@ Deno.test("inline descendants form one logical text run", () => {
   assert.equal(tree.children[0].children?.[2].value, "\u00a0»");
 });
 
-Deno.test("block and excluded subtrees are logical run boundaries", () => {
+test("block and excluded subtrees are logical run boundaries", () => {
   const calls: AdapterTextNodeInput[][] = [];
   const tree: HastRoot = {
     type: "root",
@@ -190,7 +191,7 @@ Deno.test("block and excluded subtrees are logical run boundaries", () => {
   );
 });
 
-Deno.test("protected inline content stays inside its logical run", () => {
+test("protected inline content stays inside its logical run", () => {
   const calls: AdapterTextNodeInput[][] = [];
   const tree: HastRoot = {
     type: "root",
@@ -226,7 +227,7 @@ Deno.test("protected inline content stays inside its logical run", () => {
   ]);
 });
 
-Deno.test("lint diagnostics are reported without mutating the tree", () => {
+test("lint diagnostics are reported without mutating the tree", () => {
   const diagnostic: AdapterDiagnostic = {
     segmentIndex: 0,
     segmentId: "0.0",
@@ -263,7 +264,7 @@ Deno.test("lint diagnostics are reported without mutating the tree", () => {
   assert.deepEqual(file.data.orthotypographyDiagnostics, [diagnostic]);
 });
 
-Deno.test("adapter rejects reordered pipeline output", () => {
+test("adapter rejects reordered pipeline output", () => {
   const runner: TextNodePipelineRunner = (nodes) => ({
     value: nodes.map(({ value }) => value).join(""),
     nodes: [...nodes].reverse(),
