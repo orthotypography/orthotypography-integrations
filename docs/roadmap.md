@@ -112,7 +112,7 @@ cesserait de le développer. Le dépôt quitte donc Deno pour Node.js, comme le
 cœur et sur le modèle de `greek-conversion`. Les paquets publiés n’en dépendent
 pas.
 
-- **Implémenté, à valider en revue** : branche `build/node-toolchain`. Espace de
+- **Implémenté, à valider en revue** : [PR nº 23](https://github.com/orthotypography/orthotypography-integrations/pull/23), indépendante de la [PR nº 92 du cœur](https://github.com/orthotypography/orthotypography/pull/92). Espace de
   travail npm ; `package.json` et `jsr.json` par paquet au lieu des `deno.json` ;
   dépendances verrouillées par `package-lock.json`, âge minimal d’un jour
   conservé dans `.npmrc` ; tests sur `node:test` ; types vérifiés par TypeScript ;
